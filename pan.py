@@ -1,14 +1,13 @@
-# uso de la libreria bokeh + panel
+# uso de la libreria bokeh
 import pandas as pd
-import panel as pn
 from bokeh.plotting import figure, ColumnDataSource
 from bokeh.io import curdoc
+from bokeh.layouts import column
 from bokeh.models import (
     HoverTool, BoxZoomTool, WheelZoomTool, PanTool, SaveTool,
-    ResetTool, UndoTool, RedoTool, ZoomInTool, ZoomOutTool, WheelPanTool
+    ResetTool, UndoTool, RedoTool, ZoomInTool, ZoomOutTool,
+    WheelPanTool, Select
 )
-
-pn.extension()
 
 # Datos
 df = pd.DataFrame({
@@ -28,52 +27,51 @@ tools = [
     ZoomInTool(), ZoomOutTool()
 ]
 
-# Función para crear gráfico con tema y filtro de año
-def make_plot(theme="dark_minimal", max_year=2020):
-    curdoc().theme = theme
-    filtered = df[df["Año"] <= max_year]
-    source = ColumnDataSource(filtered)
+# Gráfico principal
+p = figure(
+    title="Economía",
+    x_axis_label="Año",
+    y_axis_label="PIB",
+    width=800,
+    height=400,
+    toolbar_location='right',
+    tools=tools
+)
 
-    p = figure(
-        title="Economía",
-        x_axis_label="Año",
-        y_axis_label="PIB",
-        width=800,
-        height=400,
-        toolbar_location='right',
-        tools=tools
-    )
+p.toolbar.autohide = True
+p.toolbar.logo = None
 
-    p.toolbar.autohide = True
-    p.toolbar.logo = None
+# Estilos
+p.title.text_font = 'Times New Roman'
+p.title.text_font_style = 'bold'
+p.title.align = 'center'
+p.title_location = "above"
+p.title.text_font_size = '15pt'
 
-    # Estilos
-    p.title.text_font = 'Times New Roman'
-    p.title.text_font_style = 'bold'
-    p.title.align = 'center'
-    p.title.text_font_size = '15pt'
+p.xaxis.axis_label_text_font = 'Times New Roman'
+p.xaxis.axis_label_text_font_style = 'bold'
+p.yaxis.axis_label_text_font = 'Times New Roman'
+p.yaxis.axis_label_text_font_style = 'bold'
 
-    p.xaxis.axis_label_text_font = 'Times New Roman'
-    p.xaxis.axis_label_text_font_style = 'bold'
-    p.yaxis.axis_label_text_font = 'Times New Roman'
-    p.yaxis.axis_label_text_font_style = 'bold'
-    p.legend.text_font = 'Times New Roman'
-    p.legend.text_font_style = 'bold'
+p.legend.text_font = 'Times New Roman'
+p.legend.text_font_style = 'bold'
 
-    # Gráfico
-    p.circle("Año", "PIB", size=8, source=source, color="red", line_color='white', legend_label="PIB")
-    p.line("Año", "PIB", line_width=2, source=source, color="blue", legend_label="PIB")
+# Puntos y línea
+p.circle("Año", "PIB", size=8, source=source, color="red", line_color='white',
+         line_alpha=0.5, legend_label="PIB")
+p.line("Año", "PIB", line_width=2, source=source, color="blue",
+       legend_label="PIB", line_cap='round', line_dash='solid')
 
-    p.legend.location = "top_left"
-    return p
+p.legend.location = "top_left"
 
-# Widgets
-select = pn.widgets.Select(name="Tema", options=["dark_minimal", "light_minimal"], value="dark_minimal")
-slider = pn.widgets.IntSlider(name="Año máximo", start=2015, end=2020, value=2020)
+# Selector de tema
+select = Select(title="Tema", value="dark_minimal", options=["dark_minimal", "light_minimal"])
 
-# Vincular widgets con gráfico
-plot_pane = pn.bind(make_plot, theme=select, max_year=slider)
+def update_theme(attr, old, new):
+    curdoc().theme = new
 
-# Layout final
-app = pn.Column(select, slider, plot_pane)
-app.servable()
+select.on_change("value", update_theme)
+
+# Layout con gráfico y selector
+curdoc().add_root(column(select, p))
+curdoc().title = "Dashboard Economía"
